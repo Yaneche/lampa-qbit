@@ -123,23 +123,6 @@
         });
     }
 
-    function onPress(element, handler) {
-        var last = 0;
-        function press(event) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            var now = Date.now();
-            if (now - last < 500) return;
-            last = now;
-            handler();
-        }
-        element.addEventListener('click', press);
-        element.addEventListener('hover:enter', press);
-        element.addEventListener('keydown', function (event) {
-            if (event.key === 'Enter' || event.key === ' ') press(event);
-        });
-    }
-
     function initialize() {
         if (window.lampaTransmissionDirect || !window.Lampa || !Lampa.SettingsApi || !Lampa.Listener) return;
         window.lampaTransmissionDirect = true;
@@ -168,29 +151,21 @@
             }
         });
 
-        var style = document.createElement('style');
-        style.textContent = '.transmission-direct-btn{display:inline-flex;margin:.5em;padding:.5em .9em;' +
-            'border:1px solid currentColor;border-radius:.4em;cursor:pointer}' +
-            '.transmission-direct-btn.focus,.transmission-direct-btn:focus-visible{background:#fff;color:#222}';
-        document.head.appendChild(style);
         Lampa.Listener.follow('torrent', function (event) {
-            if (!event || event.type !== 'render' || !event.item) return;
-            var item = event.item.jquery ? event.item[0] : event.item;
-            if (!item || item.querySelector('.transmission-direct-btn')) return;
-            var button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'transmission-direct-btn selector';
-            button.textContent = '⬇ В Transmission';
+            if (!event || event.type !== 'onlong' || !Array.isArray(event.menu) || !event.element) return;
+            var torrent = event.element;
             var pending = false;
-            onPress(button, function () {
-                if (pending) return;
-                pending = true;
-                addTorrent(event.element || {}, function (message) {
-                    pending = false;
-                    notify(message);
-                });
+            event.menu.push({
+                title: '⬇ В Transmission',
+                onSelect: function () {
+                    if (pending) return;
+                    pending = true;
+                    addTorrent(torrent, function (message) {
+                        pending = false;
+                        notify(message);
+                    });
+                }
             });
-            item.appendChild(button);
         });
     }
 

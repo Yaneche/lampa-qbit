@@ -104,13 +104,16 @@
     }
 
     function addTorrent(data, done) {
-        var magnet = [data.MagnetUri, data.magnetUri, data.magnet, data.Link, data.link]
-            .find(function (link) { return typeof link === 'string' && /^magnet:\?/i.test(link.trim()); });
-        if (!magnet) {
-            done('Magnet-ссылка не найдена');
+        var links = [data.MagnetUri, data.magnetUri, data.magnet, data.Link, data.link]
+            .filter(function (link) { return typeof link === 'string'; })
+            .map(function (link) { return link.trim(); });
+        var source = links.find(function (link) { return /^magnet:\?/i.test(link); }) ||
+            links.find(function (link) { return /^https?:\/\//i.test(link); });
+        if (!source) {
+            done('Ссылка на раздачу не найдена');
             return;
         }
-        var args = { filename: magnet.trim(), paused: false };
+        var args = { filename: source, paused: false };
         var path = setting('path').trim();
         var label = setting('label').trim();
         if (path) args['download-dir'] = path;
